@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <exception>
 #include <string>
 #include <vector>
 
@@ -23,7 +24,7 @@ static void Handler(int sig) {
   fprintf(stderr, "\nCaught Ctrl + C. Exiting...\n");
 }
 
-int main(int32_t argc, char *argv[]) {
+int main(int32_t argc, char *argv[]) try {
   signal(SIGINT, Handler);
 
   const char *kUsageMessage = R"usage(
@@ -122,4 +123,7 @@ as the device_name.
   }
 
   return 0;
+} catch (const std::exception &e) {
+  fprintf(stderr, "Error: %s\n", e.what());
+  return 1;
 }

@@ -6,6 +6,7 @@
 #
 #  ctest --verbose -R  test_keyword_spotter_py
 
+import tempfile
 import unittest
 import wave
 from pathlib import Path
@@ -170,6 +171,30 @@ class TestKeywordSpotter(unittest.TestCase):
             for wave_filename, result in zip(waves, results):
                 print(f"{wave_filename}\n{result[0:-1]}")
                 print("-" * 10)
+
+    def test_create_spotter_with_invalid_keywords(self):
+        model_dir = f"{d}/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01"
+        encoder = f"{model_dir}/encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx"
+        if not Path(encoder).is_file():
+            self.skipTest("Keyword spotting model is not available")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            keywords = Path(tmp) / "keywords.txt"
+            keywords.write_text("NOT_A_TOKEN @invalid\n", encoding="utf-8")
+            for path, message in [
+                (keywords, "Encode keywords failed"),
+                (Path(tmp) / "missing.txt", "Open keywords file failed"),
+            ]:
+                with self.subTest(path=path):
+                    with self.assertRaisesRegex(RuntimeError, message):
+                        sherpa_onnx.KeywordSpotter(
+                            encoder=encoder,
+                            decoder=f"{model_dir}/decoder-epoch-12-avg-2-chunk-16-left-64.onnx",
+                            joiner=f"{model_dir}/joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx",
+                            tokens=f"{model_dir}/tokens.txt",
+                            keywords_file=str(path),
+                            num_threads=1,
+                        )
 
     def test_create_stream_with_invalid_keywords(self):
         model_dir = f"{d}/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01"

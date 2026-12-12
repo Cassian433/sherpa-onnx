@@ -14,6 +14,12 @@ namespace SherpaOnnx
         public KeywordSpotter(KeywordSpotterConfig config)
         {
             IntPtr h = SherpaOnnxCreateKeywordSpotter(ref config);
+            if (h == IntPtr.Zero)
+            {
+                throw new ArgumentException(
+                    "Failed to create the keyword spotter. Please see stderr " +
+                    "for the reason.");
+            }
             _handle = new HandleRef(this, h);
         }
 
@@ -30,6 +36,12 @@ namespace SherpaOnnx
             Array.Copy(utf8Bytes, utf8BytesWithNull, utf8Bytes.Length);
             utf8BytesWithNull[utf8Bytes.Length] = 0; // Null terminator
             IntPtr p = SherpaOnnxCreateKeywordStreamWithKeywords(_handle.Handle, utf8BytesWithNull);
+            if (p == IntPtr.Zero)
+            {
+                throw new ArgumentException(
+                    "Failed to create the keyword stream. Please see stderr " +
+                    "for the reason.", "keywords");
+            }
             return new OnlineStream(p);
         }
 
